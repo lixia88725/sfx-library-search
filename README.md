@@ -6,6 +6,10 @@
 
 代码与文档使用 [MIT 许可证](LICENSE)。本仓库不分发模型权重、FFmpeg 二进制或素材。[CLAP2-S 模型](https://huggingface.co/laion/clap2-small-audioxl-s1B)（Apache-2.0）、[OpenCLIP](https://github.com/mlfoundations/open_clip)（MIT）、[FFmpeg](https://ffmpeg.org/legal.html)（依构建而定）和另行安装的依赖及翻译模型各遵其自身许可。工具许可不授予音频素材的再分发权。
 
+![Sound Library 网页：左侧是最近清单，右侧是铃声搜索结果、可点击的波形和原件下载按钮](assets/sound-library.png)
+
+*使用演示音频的实际界面：点击波形试听，勾选条目后按原文件名下载。*
+
 ## 首次安装与运行
 
 先确认 `python3.12 --version` 和 `ffmpeg -version` 可用：FFmpeg 是网页试听所需的系统程序，不由 pip 安装。下面在仓库根目录执行；首次下载 Python 包和模型需要网络，日常英文搜库不需要联网或 API Key。
