@@ -1,0 +1,9 @@
+# Tested with CPython 3.12 on CPU. open_clip must include CLAP2 audio support.
+open_clip_torch==4.2.2
+torch==2.15.0
+torchvision==0.29.2
+torchaudio==2.11.1
+numpy==2.5.5
+soundfile==0.14.0
+huggingface_hub==2.5.0
+tiktoken==0.14.0

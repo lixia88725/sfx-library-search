@@ -1,0 +1,7 @@
+{
+  "library_root": "library",
+  "index_path": "index/sounds.npz",
+  "model_cache": "models",
+  "state_dir": "web-state",
+  "port": 18763
+}
