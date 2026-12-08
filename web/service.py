@@ -11,7 +11,10 @@ APP=Path(__file__).resolve().parent; BASE=Path(cfg['base']); STORE=Path(cfg['sto
 def db():return sqlite3.connect(STORE/'lists.db',timeout=10)
 with db() as c:c.executescript('create table if not exists lists(id text primary key,data text);create table if not exists clips(id text primary key,rel text,pos int,n int,sr int);')
 with np.load(cfg.get('index_path',BASE/'full-v1/active-sfx.npz'),allow_pickle=False) as z: rows=json.loads(str(z['rows']));V=z['vectors'];modelid=str(z['model']).split(':')[1]
-local='local-dir:'+snapshot_download(modelid,cache_dir=cfg.get('model_cache',BASE/'clap2/hf/hub'),local_files_only=True);model,_=open_clip.create_model_from_pretrained(local);model.eval();tok=open_clip.get_tokenizer(local); aliases={}
+sys.path.insert(0,str(APP.parent/'scripts'))
+from portable_index import REPO,snapshot
+if modelid!=REPO:raise ValueError('Index model differs from the supported CLAP2-S model')
+local=snapshot(Path(cfg.get('model_cache',BASE/'clap2/hf/hub')));model,_=open_clip.create_model_from_pretrained(local);model.eval();tok=open_clip.get_tokenizer(local); aliases={}
 if cfg.get('aliases'):
  with Path(cfg['aliases']).open(encoding='utf-8-sig') as f:
   for r in csv.DictReader(f):aliases[r['库内相对路径']]=r['SHA256']
