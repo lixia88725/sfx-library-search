@@ -3,5 +3,10 @@
   "index_path": "index/sounds.npz",
   "model_cache": "models",
   "state_dir": "web-state",
-  "port": 18763
+  "port": 18763,
+  "ffmpeg": "ffmpeg",
+  "host": "127.0.0.1",
+  "allowed_network": "127.0.0.1/32",
+  "translation_model": "translation",
+  "deepseek_model": "deepseek-flash"
 }

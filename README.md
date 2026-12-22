@@ -1,43 +1,105 @@
 # Sound Library
 
-本仓库同时是音效素材检索 Skill 和独立网站。`web/` 是完整的正式网站代码，而非删减试用版；网站的配置、功能和运行方式以 [web/README.md](web/README.md) 和代码为准。网站可脱离 Hermes 使用；实际部署、数据迁移和公开访问都需要另行授权。
+用声音描述搜索自己的音效库。输入“反复响起的铃声”，在波形上点击试听，勾选喜欢的片段，最后从素材栏下载完整原件。音频可以放在本机，也可以放在已经挂载的共享磁盘上。
 
-程序在本机运行，素材可以在本机磁盘，也可以在已挂载且有读取权限的 NAS 或服务器共享文件夹。索引和缓存建议放本机磁盘。选好素材根目录后，无需先把整库复制到本机。
+![Sound Library 首页，戴耳机的小熊趴在搜索框上](assets/home.png)
 
-代码与文档使用 [MIT 许可证](LICENSE)。本仓库不分发模型权重、FFmpeg 二进制或素材。[CLAP2-S 模型](https://huggingface.co/laion/clap2-small-audioxl-s1B)（Apache-2.0）、[OpenCLIP](https://github.com/mlfoundations/open_clip)（MIT）、[FFmpeg](https://ffmpeg.org/legal.html)（依构建而定）和另行安装的依赖及翻译模型各遵其自身许可。工具许可不授予音频素材的再分发权。
+- **本地检索**　用 CLAP2-S 在本机建索引，直接输入英文即可搜索。加装中译英模型后，中文也能离线搜。
+- **Agent 搜索**　可选接入 DeepSeek。先给出三个声音方向，选择其一后，只检索这个方向。也可以随时按原文搜索。
+- **试听和整理**　点击波形定位，浏览文件夹，固定清单，跨清单勾选素材，分享试听链接。可选按音频内容合并重复结果。
+- **接入自己的 Agent**　网页提供安装指令。Agent 可以生成清单、读取已选素材、按需下载原件，无需接入网页的 DeepSeek 服务。
 
-![Sound Library 网页：左侧是最近清单，右侧是铃声搜索结果、可点击的波形和原件下载按钮](assets/sound-library.png)
+## 用三段演示音频跑通
 
-*使用演示音频的实际界面：点击波形试听，勾选条目后按原文件名下载。*
+准备 **Python 3.12** 和可执行的 **FFmpeg**，把 FFmpeg 加入 PATH。下载并解压源码，在包含本文件的目录打开终端。首次安装需联网下载依赖和模型。以下步骤用程序生成三段 WAV，无需提供素材或 API 密钥。
 
-## 首次安装与运行
+### 1. 创建独立环境
 
-先确认 `python3.12 --version` 和 `ffmpeg -version` 可用：FFmpeg 是网页试听所需的系统程序，不由 pip 安装。下面在仓库根目录执行；首次下载 Python 包和模型需要网络，日常英文搜库不需要联网或 API Key。
+macOS 或 Linux
 
 ```sh
 python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m pip check
-mkdir -p private
-# 仅首次安装：保留已有配置
-cp -n config.example.json private/config.json
 ```
 
-在配置里填写素材根目录和新的索引路径。先完成下方的 fetch-model、build 和 search，然后在同一环境运行 `SFX_CONFIG="$PWD/private/config.json" python -I -u web/service.py`。默认样板网址为 `http://127.0.0.1:18763/`。先输入英文声音描述，试听后下载原件；中文离线翻译需另配翻译模型和环境，DeepSeek 改写需自己的 Key。试用只需本机模式，不要把私有监听器直接映射到公网；只接入自己信任的素材目录、索引和状态数据库。
+Windows PowerShell
 
-## 可移植索引工具
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-[建索引指南](references/indexing.md) 介绍独立 CLAP2-S CLI、小样本测试、模型缓存和 NPZ 格式。复制 `config.example.json` 到本地私有位置，填写自己有权处理的素材目录、索引路径与模型缓存；网页与 CLI 可以共用此配置：相对路径按配置文件目录解析，`state_dir` 和 `port` 仅供网站使用。准备单独的 Python 环境并安装 `requirements.txt`，按指南下载模型和建库。模型需遵守其自身许可；安装、首次下载和大量索引需要网络、空间和计算资源。不要覆盖唯一可用索引。
+Windows 若限制脚本运行，可跳过激活，把后面各条命令开头的 `python` 换成 `.\.venv\Scripts\python.exe`。
+
+### 2. 安装并建库
 
 ```sh
+ffmpeg -version
+python -m pip install -r requirements.txt
+python -m pip check
+python scripts/setup.py demo
 python scripts/search.py --config private/config.json fetch-model
 python scripts/search.py --config private/config.json build
-python scripts/search.py --config private/config.json search 'footsteps running' --limit 3
+python scripts/search.py --config private/config.json search "a bell ringing repeatedly" --limit 3
 ```
 
-CLI 只读素材，搜索输出是模型候选而非复听结论。网站与 CLI 的接线、配置或兼容性须以网站实现和实际验收为准，不因格式相同就推断完成集成。
+`demo` 创建 `private/config.json` 和独立的演示素材目录，遇到同名配置或目录会停止。模型下载约 416 MB。建库成功时可看到 `indexed_files` 为 3、`indexed_windows` 为 6。搜索输出包含文件名、起止时间和相似度。
 
-## 私有资料与发布
+### 3. 可选，启用中文离线搜索
 
-`private/owner/` 可保存站主运行流程和兼容旧入口的脚本；没有该目录也可使用公开的索引 CLI。`scripts/search.py` 的旧式位置参数接口仅在安装了私有旧脚本时可用，缺失时给出明确提示。绝不复制或提交凭据、个人地址、原始素材、索引、运行数据、缓存或模型。发布前检查实际 Git 文件清单和内容，以及代码、依赖、模型的许可证；忽略规则不能清除已经跟踪的文件或历史。
+```sh
+python -m pip install -r requirements-zh.txt
+python scripts/setup.py translation
+python -I web/translate_query.py "反复响起的铃声"
+```
+
+下载的 Argos 中译英 1.9 模型会校验 SHA-256，存放在 `private/translation`。如已有对应的模型包，使用 `python scripts/setup.py translation --archive 文件路径`。跳过这一步时，请用英文做本地搜索。
+
+### 4. 启动网站
+
+```sh
+python -I -u web/service.py
+```
+
+看到 `Sound Library ready` 后打开 [http://127.0.0.1:18763/](http://127.0.0.1:18763/)，输入 `a bell ringing repeatedly`。装好中文翻译后也可输入“反复响起的铃声”。点击第一条的波形试听，点击下载图标取回 WAV。按 Ctrl+C 停止。下次只需激活环境再启动网站。
+
+![演示库的中文搜索结果，依次为铃声、噪声和低鸣](assets/sound-library.png)
+
+## 换成自己的音效库
+
+如果从零开始使用自己的素材，在第 2 步把 `demo` 替换成 `init`，生成配置后先编辑再建库。已经跑过演示的用户，请先停站，直接编辑 `private/config.json`，保留已下载的模型。
+
+| 配置字段 | 示例 | 用途 |
+| --- | --- | --- |
+| `library_root` | `my-audio` | 指向有权使用的音频目录，可填绝对路径 |
+| `index_path` | `index/my-sounds.npz` | 选择一个尚不存在的索引文件 |
+| `state_dir` | `my-web-state` | 每个库单独保存清单、素材栏和试听缓存 |
+| `model_cache` | `models` | 复用已下载的检索模型 |
+
+相对路径以配置文件所在目录为基准。Windows 路径可用正斜杠。把索引、模型和缓存放在素材目录之外的本地磁盘上。确认目录只含可供访问者浏览和下载的素材。
+
+```sh
+python scripts/search.py --config private/config.json build
+python -I -u web/service.py
+```
+
+建库支持 WAV、FLAC、AIF、AIFF 和 OGG。文件夹浏览还可显示 MP3、M4A 等文件，未建索引的音频不会出现在语义检索里。建库只读原件，耗时和内存随音频总时长增加。建议先选小目录试跑。素材有增删或替换时，选择新的索引文件重新建库，避免覆盖旧版本。详见[索引格式与大库注意事项](references/indexing.md)。
+
+## 部署和隐私
+
+默认仅本机可访问，英文检索和已配置的本地中译英无需云端服务。**网站没有账号登录和 HTTPS，请勿直接暴露到公网。** 允许访问站点的人可以浏览目录、下载原件、查看共享清单。请先阅读[部署说明](web/README.md)，再决定是否开放给可信局域网。
+
+- [配置 DeepSeek、离线检索和 Agent](web/README.md#agent-和-deepseek)
+- [局域网部署与数据边界](web/README.md#可信局域网)
+- [内容去重、迁移和故障排查](web/README.md#音频内容去重)
+- [Agent 接口与示例](references/agent.md)
+
+请勿提交 `private/`、本机配置、密钥、音频、索引、模型、清单数据库或缓存。仓库提供了忽略规则，已经被 Git 跟踪的文件和历史记录仍需另行检查。
+
+## 测试与许可
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+单元测试会创建独立临时目录，使用合成数据。有 FFmpeg 时才会运行试听测试。代码和文档沿用 [MIT 许可证](LICENSE)。本仓库不附带音频、模型权重或 FFmpeg 二进制。请分别查阅 [CLAP2-S](https://huggingface.co/laion/clap2-small-audioxl-s1B)、[OpenCLIP](https://github.com/mlfoundations/open_clip)、[Argos 翻译模型](https://github.com/argosopentech/argospm-index)、[FFmpeg](https://ffmpeg.org/legal.html) 和其他依赖的许可。使用者自行确认素材使用和分发权限。
